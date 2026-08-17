@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rạp Chiếu Bóng</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --paper: #f4ebd8;
+            --ink: #2c251d;
+            --ink-light: #5a4f40;
+            --gold: #b38b4d;
+            --red-stamp: #9b2c2c;
+            --desk-bg: #1a110a; /* Màu mặt bàn gỗ tối */
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body, html {
+            width: 100%; height: 100%;
+            background-color: #000; 
+            color: var(--paper);
+            font-family: 'Cormorant Garamond', serif;
+            overflow: hidden; 
+        }
+
+        /* --- CẢNH INTRO --- */
+        #scene-intro {
+            position: absolute; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: radial-gradient(circle at center, #1a1a1a, #000);
+            z-index: 50; transition: opacity 2s ease;
+        }
+        
+        .wax-seal {
+            width: 80px; height: 80px; background: var(--red-stamp); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Dancing Script', cursive; font-size: 2rem; color: #fff;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5), 0 5px 15px rgba(0,0,0,0.8);
+            cursor: pointer; transition: transform 0.3s;
+            animation: pulseSeal 2s infinite alternate;
+        }
+        .wax-seal:hover { transform: scale(1.1); }
+        @keyframes pulseSeal { 0% { box-shadow: 0 0 10px rgba(155,44,44,0.2); } 100% { box-shadow: 0 0 30px rgba(155,44,44,0.6); } }
+        .intro-text { font-size: 1.5rem; margin-top: 30px; letter-spacing: 4px; font-style: italic; color: #aaa; }
+
+        /* --- CẢNH PHIM ĐIỆN ẢNH --- */
+        #scene-movie {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            display: flex; justify-content: center; align-items: center;
+            z-index: 30; opacity: 0; pointer-events: none; text-align: center;
+        }
+
+        .cinematic-text {
+            position: absolute; width: 80%; max-width: 800px;
+            font-size: 2.2rem; line-height: 1.5; font-style: italic;
+            opacity: 0; top: 75%; transform: translateY(20px) translateX(-50%); left: 50%;
+            transition: all 2s ease; text-shadow: 0 0 20px rgba(244, 235, 216, 0.3);
+        }
+        .cinematic-text.active { opacity: 1; transform: translateY(0) translateX(-50%); }
+        .cinematic-text.exit { opacity: 0; transform: translateY(-20px) translateX(-50%); filter: blur(3px); }
+        .name-highlight { color: var(--gold); font-weight: 600; font-size: 2.8rem; display: block; margin-top: 10px;}
+
+        /* --- VFX EMOJI VÙNG TRỐNG --- */
+        .void-emoji-container {
+            position: absolute; top: 35%; width: 100%;
+            display: flex; justify-content: center; align-items: center; gap: 40px; z-index: 20;
+        }
+        .void-emoji { font-size: 7rem; opacity: 0; filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.4)); }
+        .void-emoji-container.active .void-emoji { animation: superPop 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, hyperJelly 2.5s infinite alternate 0.8s; }
+        .void-emoji-container.exit .void-emoji { animation: superVanish 1s forwards !important; }
+
+        @keyframes superPop { 0% { opacity: 0; transform: scale(0) translateY(100px) rotate(-45deg); } 50% { opacity: 1; transform: scale(1.4) translateY(-30px) rotate(20deg); filter: drop-shadow(0 0 60px rgba(255, 255, 255, 0.8)); } 100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); } }
+        @keyframes hyperJelly { 0%, 100% { transform: scale(1) translateY(0) rotate(0deg); filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.4)); } 25% { transform: scale(1.15, 0.85) translateY(15px) rotate(5deg); } 50% { transform: scale(0.85, 1.15) translateY(-25px) rotate(-5deg); filter: drop-shadow(0 0 50px rgba(255, 215, 0, 0.8)); } 75% { transform: scale(1.05, 0.95) translateY(5px) rotate(2deg); } }
+        @keyframes superVanish { 0% { opacity: 1; transform: scale(1); filter: blur(0); } 100% { opacity: 0; transform: scale(2) translateY(-50px); filter: blur(20px); } }
+
+        /* --- HÌNH ẢNH (ĐÃ XÓA VIỀN & LÀM TRONG SUỐT NỀN ĐEN) --- */
+        .chibi-gallery {
+            position: absolute; top: 25%; width: 100%;
+            display: flex; justify-content: center; align-items: center; gap: 30px;
+            opacity: 0; transform: scale(0.8) translateY(30px); transition: all 2.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); z-index: 25;
+        }
+        .chibi-gallery.active { opacity: 1; transform: scale(1) translateY(0); }
+        .chibi-gallery.exit { opacity: 0; transform: scale(1.1) translateY(-30px); filter: blur(10px); }
+        
+        .chibi-img {
+            height: 250px; 
+            object-fit: cover; 
+            animation: imageFloat 5s ease-in-out infinite;
+            /* ĐÂY LÀ PHÉP THUẬT XÓA NỀN ĐEN: */
+            mix-blend-mode: screen; 
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.1)); /* Ánh sáng cực nhẹ 3D, không gây lố */
+        }
+        @keyframes imageFloat {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-15px) scale(1.05); }
+        }
+
+        .floating-emoji { position: absolute; font-size: 4rem; opacity: 0; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.6)); z-index: 30; pointer-events: none; }
+        .chibi-gallery.active .floating-emoji { animation: sidePopIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards, orbitMorph 4s infinite alternate 0.8s; }
+        @keyframes sidePopIn { 0% { opacity: 0; transform: scale(0) translate(0, 0) rotate(-90deg); } 60% { opacity: 1; transform: scale(1.5, 0.7) translate(20px, -30px) rotate(30deg); } 100% { opacity: 1; transform: scale(1) translate(0, 0) rotate(0deg); } }
+        @keyframes orbitMorph { 0%, 100% { transform: translateY(0px) translateX(0px) scale(1) rotate(0deg); } 33% { transform: translateY(-25px) translateX(15px) scale(1.2, 0.8) rotate(20deg); } 66% { transform: translateY(20px) translateX(-15px) scale(0.8, 1.2) rotate(-20deg); } }
+
+        /* =========================================
+           VFX: SUPER NOVA TRANSITION (VỤ NỔ CHUYỂN CẢNH)
+           ========================================= */
+        .nova-flash {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #ffffff 0%, #fffbd4 30%, transparent 100%);
+            z-index: 9999; opacity: 0; pointer-events: none; transform: scale(0);
+            transition: all 1.2s cubic-bezier(0.85, 0, 0.15, 1);
+        }
+        .nova-flash.active {
+            opacity: 1; transform: scale(5); /* Phóng to nổ trắng màn hình */
+            background: radial-gradient(circle at center, #ffffff 0%, #ffffff 50%, rgba(255,215,0,0.8) 80%, transparent 100%);
+        }
+        .nova-flash.fade-out {
+            transition: opacity 1.5s ease; opacity: 0; transform: scale(5);
+        }
+
+        /* =========================================
+           SCENE LÁ THƯ (ĐÃ NÂNG CẤP THÀNH BÀN GỖ)
+           ========================================= */
+        #scene-letter {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            /* Background bàn gỗ tối màu, hơi tối dần ra góc (Vignette) */
+            background-color: var(--desk-bg);
+            background-image: radial-gradient(circle at center, #2e1d13 0%, #0a0604 100%);
+            z-index: 10; opacity: 0; display: none; justify-content: center; align-items: center;
+            transition: opacity 2s ease; color: var(--ink); overflow-y: auto; overflow-x: hidden;
+            perspective: 1000px;
+        }
+
+        /* Các đồ vật trang trí trên bàn */
+        .deco-item {
+            position: absolute; font-size: 5rem;
+            filter: drop-shadow(10px 20px 15px rgba(0,0,0,0.8)); /* Đổ bóng cực sâu lên mặt bàn */
+            opacity: 0; transition: all 2.5s ease 1s; /* Sẽ hiện lên sau khi lá thư đáp xuống */
+            pointer-events: none; z-index: 5;
+        }
+        #scene-letter.active .deco-item { opacity: 1; }
+        .deco-item:hover { transform: scale(1.1) !important; transition: 0.3s; pointer-events: auto; }
+
+        /* Lá thư */
+        .letter-paper {
+            max-width: 650px; width: 90%; background-color: var(--paper);
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
+            padding: 50px; margin: 40px 0; z-index: 20;
+            /* Bóng đổ dày để tạo cảm giác tờ giấy đặt lơ lửng nhẹ trên bàn */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 0 40px rgba(139, 69, 19, 0.05);
+            /* Hiệu ứng bay từ trên xuống */
+            transform: translateY(100px) rotateX(20deg) scale(0.9);
+            transition: all 2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        #scene-letter.active .letter-paper { transform: translateY(0) rotateX(0deg) scale(1); }
+
+        .handwritten-quote { font-family: 'Dancing Script', cursive; font-size: 3.5rem; line-height: 1.2; color: var(--red-stamp); margin-bottom: 30px; text-align: center; transform: rotate(-3deg); }
+        .polaroid-photo { width: 100%; max-width: 450px; background: #fff; padding: 15px 15px 40px 15px; box-shadow: 0 15px 35px rgba(0,0,0,0.3); transform: rotate(-3deg); margin: 0 auto 30px auto; display: block; opacity: 0; transition: all 3s ease 1s; }
+        #scene-letter.active .polaroid-photo { opacity: 1; transform: rotate(-3deg) scale(1); }
+        .polaroid-photo img { width: 100%; height: auto; display: block; filter: sepia(0.2) contrast(1.1); }
+        .letter-body { font-size: 1.4rem; line-height: 1.8; color: var(--ink-light); text-align: justify; margin-bottom: 30px;}
+        .letter-signature { font-family: 'Dancing Script', cursive; font-size: 2.5rem; text-align: right; color: var(--ink); }
+        .gold-leaf { position: fixed; width: 10px; height: 10px; background: var(--gold); border-radius: 50%; pointer-events: none; opacity: 0; z-index: 100; }
+
+        @media (max-width: 600px) {
+            .cinematic-text { font-size: 1.5rem; top: 70%; }
+            .name-highlight { font-size: 2rem; }
+            .chibi-img { height: 160px; }
+            .void-emoji { font-size: 5rem; }
+            .floating-emoji { font-size: 3rem; }
+            .letter-paper { padding: 30px 20px; }
+            .handwritten-quote { font-size: 2.5rem; }
+            .letter-body { font-size: 1.1rem; }
+            .polaroid-photo { padding: 10px 10px 30px 10px; }
+            .deco-item { font-size: 3.5rem; } /* Giảm size đồ vật trên mobile */
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" src="nhac-cua-minh.mp3" preload="auto"></audio>
+
+    <div id="scene-intro">
+        <div class="wax-seal" onclick="startMovie()">𖹭</div>
+        <div class="intro-text">Chạm để mở thư nha Út</div>
+    </div>
+
+    <div id="scene-movie"></div>
+
+    <div id="scene-letter">
+        <!-- Đồ vật trang trí xung quanh lá thư -->
+        <div class="deco-item" style="top: 8%; left: 5%; transform: rotate(-25deg); opacity: 0.8;">🥀</div>
+        <div class="deco-item" style="bottom: 10%; right: 5%; transform: rotate(45deg); opacity: 0.9;">🖋️</div>
+        <div class="deco-item" style="top: 25%; right: 8%; transform: rotate(15deg); opacity: 0.5; filter: sepia(1) drop-shadow(10px 20px 15px rgba(0,0,0,0.8));">🗝️</div>
+        <div class="deco-item" style="bottom: 25%; left: -2%; transform: rotate(-50deg); opacity: 0.3; font-size: 8rem;">✉️</div>
+
+        <div class="letter-paper">
+            <div class="handwritten-quote">"Còn ai nữa hôn ta 😃"</div>
+            <div class="polaroid-photo">
+                <img src="8.png" alt="18 Cháu của Chú Út">
+            </div>
+            <div class="letter-body">
+                Chú Út,<br><br>
+                11.000.000 đồng không chỉ là một con số tổng kết, mà là 18 niềm vui rực rỡ, 18 sự háo hức ngây ngô của đàn cháu nhỏ trước thềm năm học mới.<br><br>
+                Con (Bảo) đã hoàn thành nhiệm vụ giao liên. Từng món quà đã được trao tận tay Bé Ngọc, Sĩ, Bé Hân... và toàn thể các bé trong đại gia đình (mà đúng hơn là con đưa cho ba con và phụ huynh từng bé ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧).<br><br>
+                Xin thay mặt 18 nụ cười ấy, gửi đến Chú Út lời tri ân sâu sắc nhất. Tình cảm của Chú Út, tụi con xin khắc ghi.
+            </div>
+            <div class="letter-signature">Trân trọng,<br>Con Bảo</div>
+        </div>
+    </div>
+
+    <script>
+        const scriptData = [
+            { text: "11 triệu đồng...", voidEmojis: ['💸', '✨'], images: [] },
+            { text: "Nếu chỉ là những con số chuyển khoản, nó thật vô tri.", voidEmojis: ['🏦', '📉'], images: [] },
+            { text: "Nhưng với gia đình mình...", voidEmojis: ['👨‍👩‍👧‍👦', '💖'], images: [] },
+            { text: "Nó là sự háo hức của mùa tựu trường.", voidEmojis: ['🎒', '🏫'], images: [] },
+            { text: "Là niềm vui của <span class='name-highlight'>con (Bảo), Bé Ngọc</span>", images: ['1.png', '2.png'], imgEmojis: ['🎓', '👦', '👧', '🎉'] },
+            { text: "Sự rạng rỡ của <span class='name-highlight'>Sĩ, Bé Hân</span>", images: ['3.png', '4.png'], imgEmojis: ['💡', '🎨', '🏆'] },
+            { text: "Và là những nụ cười ngây thơ của 14 đứa cháu nhỏ...", voidEmojis: ['👼', '🎈', '🎠'], images: [] },
+            { text: "Từ Bé 3, Bé Út, Sushi, Gà, Heo...", images: ['5.png'], imgEmojis: ['🍬', '🍭', '🧸', '🌈'] },
+            { text: "Đến Sunny, Bé Nhỏ, Su, Ken, Ben...", images: ['6.png'], imgEmojis: ['⚽', '🎮', '🍉', '🚀'] },
+            { text: "Cùng Bo, Cà Pháo, và 2 nhóc con cô Loan.", images: ['7.png'], imgEmojis: ['🍿', '🎈', '🪄'] },
+            { text: "18 món quà.", voidEmojis: ['🎁', '🎀'], images: [] },
+            { text: "Đã được trao đi trọn vẹn.", voidEmojis: ['💌', '✅', '❤️'], images: [] }
+        ];
+
+        async function startMovie() {
+            const music = document.getElementById('bg-music');
+            music.volume = 0.6; 
+            music.play();
+
+            document.getElementById('scene-intro').style.opacity = '0';
+            setTimeout(() => document.getElementById('scene-intro').style.display = 'none', 2000);
+
+            const movieScene = document.getElementById('scene-movie');
+            movieScene.style.opacity = '1';
+
+            for (let i = 0; i < scriptData.length; i++) {
+                await displayScene(scriptData[i], movieScene);
+            }
+
+            // Gọi hàm Transition Siêu Cấp thay vì hiện lá thư bình thường
+            setTimeout(triggerSuperNovaTransition, 500);
+        }
+
+        function displayScene(data, container) {
+            return new Promise(resolve => {
+                const textEl = document.createElement('div');
+                textEl.className = 'cinematic-text';
+                textEl.innerHTML = data.text;
+                container.appendChild(textEl);
+
+                let imgContainer = null;
+                let voidContainer = null;
+
+                if (data.images && data.images.length > 0) {
+                    imgContainer = document.createElement('div');
+                    imgContainer.className = 'chibi-gallery';
+                    
+                    data.images.forEach(src => {
+                        const img = document.createElement('img');
+                        img.src = src;
+                        img.className = 'chibi-img';
+                        img.style.animationDelay = `${Math.random() * 1}s`; 
+                        imgContainer.appendChild(img);
+                    });
+
+                    if (data.imgEmojis) {
+                        data.imgEmojis.forEach((emj, index) => {
+                            const emjEl = document.createElement('div');
+                            emjEl.className = 'floating-emoji';
+                            emjEl.innerText = emj;
+                            const isLeft = index % 2 === 0;
+                            const xPos = isLeft ? -15 - Math.random() * 20 : 115 + Math.random() * 20;
+                            const yPos = -20 + Math.random() * 140;
+                            emjEl.style.left = `${xPos}%`; emjEl.style.top = `${yPos}%`;
+                            emjEl.style.animationDelay = `${0.3 + (index * 0.15)}s`; 
+                            imgContainer.appendChild(emjEl);
+                        });
+                    }
+                    container.appendChild(imgContainer);
+                } 
+                else if (data.voidEmojis && data.voidEmojis.length > 0) {
+                    voidContainer = document.createElement('div');
+                    voidContainer.className = 'void-emoji-container';
+                    data.voidEmojis.forEach((emj, index) => {
+                        const emjEl = document.createElement('div');
+                        emjEl.className = 'void-emoji';
+                        emjEl.innerText = emj;
+                        emjEl.style.animationDelay = `${index * 0.15}s`;
+                        voidContainer.appendChild(emjEl);
+                    });
+                    container.insertBefore(voidContainer, textEl); 
+                }
+
+                setTimeout(() => {
+                    textEl.classList.add('active');
+                    if (imgContainer) imgContainer.classList.add('active');
+                    if (voidContainer) voidContainer.classList.add('active');
+                }, 100);
+
+                const displayTime = data.images.length > 0 ? 4500 : 3500;
+
+                setTimeout(() => {
+                    textEl.classList.replace('active', 'exit');
+                    if (imgContainer) imgContainer.classList.replace('active', 'exit');
+                    if (voidContainer) voidContainer.classList.replace('active', 'exit');
+                    
+                    setTimeout(() => {
+                        textEl.remove();
+                        if (imgContainer) imgContainer.remove();
+                        if (voidContainer) voidContainer.remove();
+                        resolve();
+                    }, 1500);
+                }, displayTime);
+            });
+        }
+
+        // HÀM TRANSITION VỤ NỔ SUPER NOVA
+        function triggerSuperNovaTransition() {
+            // Tạo vụ nổ ánh sáng
+            const flash = document.createElement('div');
+            flash.className = 'nova-flash';
+            document.body.appendChild(flash);
+
+            // Kích hoạt nổ
+            setTimeout(() => { flash.classList.add('active'); }, 50);
+
+            // Chờ ánh sáng che phủ màn hình rồi mới đổi cảnh
+            setTimeout(() => {
+                document.getElementById('scene-movie').style.display = 'none';
+                const letterScene = document.getElementById('scene-letter');
+                
+                // Chuẩn bị cảnh lá thư
+                letterScene.style.display = 'flex';
+                
+                setTimeout(() => {
+                    letterScene.style.opacity = '1';
+                    letterScene.classList.add('active');
+                    createGoldenDust();
+                }, 100);
+                
+                // Ánh sáng phai dần đi lộ ra lá thư
+                flash.classList.remove('active');
+                flash.classList.add('fade-out');
+                
+                // Dọn dẹp DOM
+                setTimeout(() => flash.remove(), 2000);
+            }, 1200); // 1.2s là thời gian vụ nổ đang ở đỉnh điểm trắng lóa
+        }
+
+        function createGoldenDust() {
+            const container = document.getElementById('scene-letter');
+            for(let i=0; i<40; i++) {
+                let leaf = document.createElement('div');
+                leaf.className = 'gold-leaf';
+                leaf.style.left = Math.random() * 100 + 'vw';
+                leaf.style.top = Math.random() * 100 + 'vh';
+                let duration = Math.random() * 10 + 10;
+                leaf.style.transition = `all ${duration}s linear`;
+                container.appendChild(leaf);
+                setTimeout(() => {
+                    leaf.style.opacity = Math.random() * 0.5 + 0.2;
+                    leaf.style.transform = `translateY(100vh) rotate(${Math.random()*360}deg)`;
+                }, 100);
+            }
+        }
+    </script>
+</body>
+</html>
